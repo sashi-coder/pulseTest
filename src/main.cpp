@@ -1,6 +1,7 @@
 #include "driver/pcnt.h" // ESP32 library for pulse count
 #include "soc/pcnt_struct.h"
 #include "Arduino.h"
+#include "pulse_counter.h"
 
 #define PCNT_FREQ_UNIT PCNT_UNIT_0 //选择 ESP32 脉冲计数器单元 0（从0到7。ESP32有8个独立计数单元，-S3有4个）
 // https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/pcnt.html
@@ -60,6 +61,12 @@ void Read_PCNT()
   pcnt_get_counter_value(PCNT_FREQ_UNIT, &PulseCounter); //获取脉冲计数器值 -最大值为 16 位
 }
 
+uint32_t Get_Total_Pulses()
+{
+  // 结合硬件寄存器值、溢出次数和计数上限，重建真实的32位脉冲总数
+  return pulse_counter_get_total(PulseCounter, (uint32_t)OverflowCounter, (int16_t)PCNT_H_LIM_VAL);
+}
+
 void Print_PCNT(void *pvParameters) // 用于打印计数器的函数，仅测试用，可删掉
 {
   while (1)
@@ -68,6 +75,8 @@ void Print_PCNT(void *pvParameters) // 用于打印计数器的函数，仅测�
     Serial.print(PulseCounter);
     Serial.print("\t");
     Serial.print(OverflowCounter);
+    Serial.print("\t");
+    Serial.print(Get_Total_Pulses());
     Serial.print("\n");
     vTaskDelay(233 / portTICK_PERIOD_MS); //延迟233毫秒，防止出现整数
   }
